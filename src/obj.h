@@ -16,7 +16,12 @@ typedef struct sphere_t {
     f32 r;
 } Sphere;
 
-typedef enum objtype_e { OBJ_SPHERE } ObjType;
+typedef struct plane_t {
+    Vec3 n;
+    Point p;
+} Plane;
+
+typedef enum objtype_e { OBJ_SPHERE, OBJ_PLANE } ObjType;
 
 typedef struct obj_t Obj;
 
@@ -29,8 +34,10 @@ struct obj_t {
     const ObjVTable *vtable;
     union {
         Sphere sphere;
+        Plane plane;
     };
 };
 
 Obj *create_sphere(Point o, f32 r);
+Obj *create_plane(Vec3 n, Point p);
 void destroy_obj(Obj *obj);

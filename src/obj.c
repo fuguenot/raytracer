@@ -50,6 +50,29 @@ Obj *create_sphere(Point o, f32 r) {
     return obj;
 }
 
+bool hit_plane(const Obj *obj, const Ray *ray, f32 ti, f32 tf, Hit *hit) {
+    f32 denom = vec3_dot(&ray->d, &obj->plane.n);
+    if (denom == 0) return false;
+    Vec3 u = vec3_sub(&obj->plane.p, &ray->o);
+    f32 root = vec3_dot(&u, &obj->plane.n) / denom;
+    if (root <= ti || root >= tf) return false;
+    hit->t = root;
+    hit->p = ray_at(ray, root);
+    Vec3 out_n = obj->plane.n;
+    return true;
+}
+
+const ObjVTable plane_vtable = { .hit = &hit_plane };
+
+Obj *create_plane(Vec3 n, Point p) {
+    Obj *obj = malloc(sizeof(Obj));
+    if (obj == NULL) return NULL;
+    obj->type = OBJ_PLANE;
+    obj->vtable = &plane_vtable;
+    obj->plane = (Plane) { n, p };
+    return obj;
+}
+
 void destroy_obj(Obj *obj) {
     free(obj);
 }
