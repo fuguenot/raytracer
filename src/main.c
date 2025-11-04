@@ -21,7 +21,7 @@ int main() {
     init_cam(SCR_WIDTH, SCR_HEIGHT);
 
     data = calloc(SCR_WIDTH * 4 * SCR_HEIGHT, sizeof(u8));
-    cam_render(world, data);
+    cam_sample(world, data);
     update_sdl_tex(data);
 
     while (running) {
@@ -30,5 +30,6 @@ int main() {
     }
     
     free(data);
+    destroy_world(world);
     deinit_sdl();
 }

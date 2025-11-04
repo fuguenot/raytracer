@@ -2,11 +2,14 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "trace.h"
 
 #define FOCAL_LEN 1.f
 #define VIEW_H 2.f
+
+#define SAMPLES 10000000
 
 int scr_w, scr_h;
 
@@ -73,4 +76,48 @@ void cam_render(const World *world, u8 *data) {
             write_px(data, &c, i, j);
         }
     }
+}
+
+void cam_sample(const World *world, u8 *data) {
+    Vec3 tmp;
+
+    Color *colors = calloc(scr_w * scr_h, sizeof(Color));
+    usize *sample_n = calloc(scr_w * scr_h, sizeof(usize));
+    memset(sample_n, 0, scr_w * scr_h * sizeof(usize));
+
+    for (usize i = 0; i < SAMPLES; i++) {
+        f32 x = (f32) rand() / RAND_MAX;
+        f32 y = (f32) rand() / RAND_MAX;
+        Point pt_o = view_ul;
+        tmp = vec3_scale(&view_right, x);
+        vec3_add_inplace(&pt_o, &tmp);
+        tmp = vec3_scale(&view_down, y);
+        vec3_add_inplace(&pt_o, &tmp);
+        Vec3 ray_d = vec3_sub(&pt_o, &cam_o);
+        vec3_normalize(&ray_d);
+        Ray ray = { .o = cam_o, .d = ray_d };
+
+        Color color = ray_color(&ray, world);
+
+        Point pt = vec3_sub(&pt_o, &px_orig);
+        int pxi = (int) (pt.e1 / view_w * scr_w);
+        int pxj = -(int) (pt.e2 / view_h * scr_h);
+        if (sample_n[pxj * scr_w + pxi]++ == 0) {
+            colors[pxj * scr_w + pxi] = color;
+        } else {
+            vec3_add_inplace(&colors[pxj * scr_w + pxi], &color);
+        }
+        //  printf("(%d,%d) ==> (%f,%f,%f)\n", pxi, pxj, color.e1, color.e2, color.e3);
+    }
+
+    for (int pxj = 0; pxj < scr_h; pxj++) {
+        for (int pxi = 0; pxi < scr_w; pxi++) {
+            Color color = colors[pxj * scr_w + pxi];
+            vec3_scale_inplace(&color, 1.f / sample_n[pxj * scr_w + pxi]);
+            write_px(data, &color, pxi, pxj);
+        }
+    }
+
+    free(colors);
+    free(sample_n);
 }
